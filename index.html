@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Decodificador de Regex · Padrões Brasileiros</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f7f6f2;
+    --surface: #ffffff;
+    --surface-2: #f0efe9;
+    --surface-3: #e8e7e0;
+    --border: rgba(0,0,0,0.09);
+    --border-strong: rgba(0,0,0,0.18);
+    --text: #1c1c18;
+    --text-secondary: #5a5a54;
+    --text-muted: #8a8a82;
+    --radius: 8px;
+    --font-mono: 'JetBrains Mono', 'Fira Mono', 'Consolas', monospace;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --accent: #1a6fb5;
+    --accent-bg: #e3f0fc;
+    --accent-text: #0d4a80;
+    --success-bg: #e6f4d7;
+    --success-text: #235a08;
+    --danger-bg: #fce8e8;
+    --danger-text: #7a1f1f;
+    --hero-accent: #1a6fb5;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #181815;
+      --surface: #222220;
+      --surface-2: #2a2a27;
+      --surface-3: #313130;
+      --border: rgba(255,255,255,0.09);
+      --border-strong: rgba(255,255,255,0.2);
+      --text: #f0f0ea;
+      --text-secondary: #a0a09a;
+      --text-muted: #64645e;
+      --accent: #7ab8f0;
+      --accent-bg: #0a3558;
+      --accent-text: #a8d0f5;
+      --success-bg: #152e05;
+      --success-text: #b0d980;
+      --danger-bg: #3a1010;
+      --danger-text: #f0b0b0;
+      --hero-accent: #7ab8f0;
+    }
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0 1rem 3rem;
+  }
+
+  /* ── HERO ─────────────────────────────── */
+  .hero {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 2.5rem 0 2rem;
+    border-bottom: 0.5px solid var(--border);
+    margin-bottom: 2rem;
+  }
+
+  .hero-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--hero-accent);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hero-eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 18px;
+    height: 2px;
+    background: var(--hero-accent);
+    border-radius: 2px;
+  }
+
+  .hero h1 {
+    font-size: clamp(26px, 5vw, 38px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+
+  .hero h1 span {
+    color: var(--hero-accent);
+  }
+
+  .hero-sub {
+    font-size: 15px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    max-width: 520px;
+  }
+
+  /* ── LAYOUT ───────────────────────────── */
+  .container { max-width: 780px; margin: 0 auto; }
+
+  /* ── BLOCK HEADER ─────────────────────── */
+  .block-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .block-num {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--surface-3);
+    border: 0.5px solid var(--border-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+
+  .block-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+
+  .block-desc {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.55;
+  }
+
+  /* ── CARD ─────────────────────────────── */
+  .card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 14px;
+    padding: 1.4rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .card-divider {
+    height: 0.5px;
+    background: var(--border);
+    margin: 14px 0;
+  }
+
+  /* ── PRESET SELECTOR ──────────────────── */
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .preset-btn {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s, background 0.15s;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .preset-btn:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-3);
+  }
+
+  .preset-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+    color: var(--accent-text);
+  }
+
+  .preset-btn .p-name {
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .preset-btn .p-example {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .preset-btn.active .p-example {
+    color: var(--accent);
+  }
+
+  .or-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .or-divider::before, .or-divider::after {
+    content: '';
+    flex: 1;
+    height: 0.5px;
+    background: var(--border);
+  }
+
+  /* ── INPUTS ───────────────────────────── */
+  .input-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  input[type="text"], select {
+    flex: 1;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    background: var(--surface-2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  input[type="text"]:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(26,111,181,0.12);
+  }
+
+  select {
+    font-family: var(--font-sans);
+    cursor: pointer;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 8px;
+  }
+
+  /* ── BUTTON ───────────────────────────── */
+  button.primary {
+    background: var(--text);
+    color: var(--bg);
+    border: none;
+    border-radius: var(--radius);
+    padding: 9px 18px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.15s;
+  }
+
+  button.primary:hover { opacity: 0.8; }
+  button.primary:active { transform: scale(0.98); }
+
+  /* ── REGEX DISPLAY ────────────────────── */
+  .regex-display {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    line-height: 2.4;
+    min-height: 52px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1px;
+  }
+
+  .token {
+    border-radius: 4px;
+    padding: 2px 5px;
+    cursor: pointer;
+    transition: filter 0.1s, outline 0.1s;
+    outline: 2px solid transparent;
+    outline-offset: 1px;
+  }
+
+  .token:hover { filter: brightness(0.88); }
+  .token.active { outline-color: var(--border-strong); }
+  .token-plain { color: var(--text); }
+
+  /* ── EXPLANATION ITEMS ────────────────── */
+  .exp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .exp-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    background: var(--surface-2);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .exp-item:hover { border-color: var(--border-strong); }
+  .exp-item.active {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+  }
+
+  .exp-badge {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .exp-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+
+  .exp-desc {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.55;
+  }
+
+  .exp-item.active .exp-title { color: var(--accent-text); }
+  .exp-item.active .exp-desc { color: var(--accent-text); opacity: 0.8; }
+
+  /* ── TEST RESULT ──────────────────────── */
+  .test-result {
+    margin-top: 8px;
+    font-size: 13px;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    font-weight: 600;
+  }
+
+  .match-yes {
+    background: var(--success-bg);
+    color: var(--success-text);
+    border: 0.5px solid rgba(60,140,20,0.25);
+  }
+
+  .match-no {
+    background: var(--danger-bg);
+    color: var(--danger-text);
+    border: 0.5px solid rgba(200,60,60,0.2);
+  }
+
+  .empty-state {
+    color: var(--text-muted);
+    font-size: 14px;
+    font-style: italic;
+  }
+
+  /* ── PRESET DESCRIPTION ───────────────── */
+  .preset-desc-box {
+    background: var(--accent-bg);
+    border: 0.5px solid rgba(26,111,181,0.2);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--accent-text);
+    line-height: 1.55;
+    margin-bottom: 0;
+    display: none;
+  }
+
+  .preset-desc-box.visible { display: block; }
+
+  /* ── RESPONSIVE ───────────────────────── */
+  @media (max-width: 520px) {
+    .input-row { flex-direction: column; }
+    button.primary { width: 100%; }
+    .regex-display { font-size: 13px; }
+    .preset-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-eyebrow">Ferramenta educativa</div>
+    <h1>Decodifique<br>qualquer <span>Regex</span></h1>
+    <p class="hero-sub">Entenda o que cada pedaço de uma expressão regular faz — em português, passo a passo. Escolha um padrão pronto ou cole o seu para ver a mágica acontecer.</p>
+  </header>
+
+  <!-- BLOCO 1: ESCOLHA A REGEX -->
+  <div class="card">
+    <div class="block-header">
+      <div class="block-num">1</div>
+      <div>
+        <div class="block-title">Escolha ou escreva sua regex</div>
+        <div class="block-desc">Selecione um padrão brasileiro já pronto nos botões abaixo — ou cole a sua própria expressão regular no campo de texto.</div>
+      </div>
+    </div>
+
+    <div class="section-label">Padrões comuns no Brasil</div>
+    <div class="preset-grid" id="presetGrid">
+      <!-- filled by JS -->
+    </div>
+
+    <div id="presetDescBox" class="preset-desc-box"></div>
+
+    <div class="or-divider">ou escreva a sua</div>
+
+    <div class="input-row">
+      <input type="text" id="regexInput"
+        placeholder="Cole sua regex aqui, ex: ^\d{5}-\d{3}$"
+        oninput="onRegexInput()"
+      />
+      <button class="primary" onclick="interpret()">Interpretar</button>
+    </div>
+  </div>
+
+  <!-- BLOCO 2: VISUALIZAÇÃO -->
+  <div class="card">
+    <div class="block-header">
+      <div class="block-num">2</div>
+      <div>
+        <div class="block-title">Visualize a estrutura</div>
+        <div class="block-desc">Cada parte da regex ganha uma cor diferente. Clique em qualquer bloco colorido para ver exatamente o que ele faz — a explicação correspondente vai aparecer destacada abaixo.</div>
+      </div>
+    </div>
+    <div class="regex-display" id="regexDisplay">
+      <span class="empty-state">Escolha um padrão ou insira uma regex acima.</span>
+    </div>
+  </div>
+
+  <!-- BLOCO 3: EXPLICAÇÕES -->
+  <div class="card">
+    <div class="block-header">
+      <div class="block-num">3</div>
+      <div>
+        <div class="block-title">Entenda cada parte</div>
+        <div class="block-desc">A lista abaixo explica em linguagem simples o que cada elemento da regex faz. Clique em qualquer item para ver ele destacado na visualização acima.</div>
+      </div>
+    </div>
+    <div class="exp-list" id="explanations">
+      <span class="empty-state">Insira uma regex acima para ver as explicações.</span>
+    </div>
+  </div>
+
+  <!-- BLOCO 4: TESTAR -->
+  <div class="card">
+    <div class="block-header">
+      <div class="block-num">4</div>
+      <div>
+        <div class="block-title">Teste com um valor real</div>
+        <div class="block-desc">Digite um texto abaixo para descobrir se ele corresponde ao padrão. Ótimo para validar se um CPF, e-mail ou telefone está no formato correto.</div>
+      </div>
+    </div>
+    <div class="input-row">
+      <input type="text" id="testInput"
+        placeholder="ex: 123.456.789-09"
+        oninput="testRegex()"
+      />
+    </div>
+    <div id="testResult"></div>
+  </div>
+
+</div>
+
+<script>
+/* ───── PRESETS ─────────────────────────────────────── */
+const PRESETS = [
+  {
+    name: 'E-mail',
+    example: 'usuario@email.com',
+    regex: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*\\.[a-zA-Z]{2,}$',
+    hint: 'Valida endereços de e-mail com nome de usuário, arroba e domínio. Aceita pontos e hífens no usuário. O domínio deve ter extensão com pelo menos 2 letras (como .com, .br, .org).',
+  },
+  {
+    name: 'CPF',
+    example: '123.456.789-09',
+    regex: '^\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}$',
+    hint: 'Valida o formato visual do CPF com pontos e traço. Verifica se os números estão nas posições certas: três grupos de 3 dígitos separados por pontos, seguidos de 2 dígitos após o traço.',
+  },
+  {
+    name: 'CNPJ',
+    example: '12.345.678/0001-90',
+    regex: '^\\d{2}\\.\\d{3}\\.\\d{3}\\/\\d{4}-\\d{2}$',
+    hint: 'Valida o formato do CNPJ com pontos, barra e traço. Confere a estrutura: 2 dígitos, ponto, 3 dígitos, ponto, 3 dígitos, barra, 4 dígitos (filial), traço, 2 dígitos (verificador).',
+  },
+  {
+    name: 'Telefone BR',
+    example: '(11) 98765-4321',
+    regex: '^\\(\\d{2}\\)\\s?\\d{4,5}-\\d{4}$',
+    hint: 'Aceita telefones fixos (8 dígitos) e celulares (9 dígitos), com DDD entre parênteses. O espaço após o DDD é opcional. Ex: (11) 3456-7890 ou (21) 98765-4321.',
+  },
+  {
+    name: 'CEP',
+    example: '01310-100',
+    regex: '^\\d{5}-\\d{3}$',
+    hint: 'Valida o formato padrão do CEP brasileiro: 5 dígitos, traço e mais 3 dígitos. Não aceita CEP sem traço nem com espaços.',
+  },
+  {
+    name: 'Data BR',
+    example: '31/12/2024',
+    regex: '^(0?[1-9]|[12]\\d|3[01])\\/(0?[1-9]|1[0-2])\\/\\d{4}$',
+    hint: 'Valida datas no formato brasileiro dd/mm/aaaa. Aceita dias de 1 a 31 e meses de 1 a 12, com ou sem zero à esquerda. O dia e o mês podem ter 1 ou 2 dígitos.',
+  },
+  {
+    name: 'Placa Veicular',
+    example: 'ABC-1234',
+    regex: '^[A-Z]{3}-?\\d{4}$',
+    hint: 'Valida o formato antigo de placas brasileiras (Mercosul não incluso): três letras maiúsculas seguidas de quatro dígitos, com traço opcional entre eles.',
+  },
+  {
+    name: 'Apenas números',
+    example: '123456',
+    regex: '^\\d+$',
+    hint: 'Aceita qualquer sequência composta somente por dígitos de 0 a 9, sem espaços, letras ou símbolos. Útil para campos de código, número de pedido, etc.',
+  },
+  {
+    name: 'URL',
+    example: 'https://site.com.br',
+    regex: '^https?:\\/\\/[\\w.-]+(?:\\.[a-z]{2,})(?:\\/\\S*)?$',
+    hint: 'Valida endereços de sites começando com http:// ou https://. O "?" depois de "https" significa que o "s" é opcional — ou seja, tanto http quanto https são aceitos.',
+  },
+  {
+    name: 'Senha forte',
+    example: 'Senha@123',
+    regex: '^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^a-zA-Z\\d]).{8,}$',
+    hint: 'Exige uma senha com pelo menos 8 caracteres contendo: uma letra minúscula, uma maiúscula, um número e um caractere especial (como @, #, $, !). Os (?=...) são chamados de "lookaheads" — eles verificam se algo existe sem consumir os caracteres.',
+  },
+];
+
+let activePresetIdx = -1;
+
+function renderPresets() {
+  const grid = document.getElementById('presetGrid');
+  grid.innerHTML = '';
+  PRESETS.forEach((p, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'preset-btn';
+    btn.innerHTML = `<span class="p-name">${p.name}</span><span class="p-example">${p.example}</span>`;
+    btn.addEventListener('click', () => selectPreset(i));
+    grid.appendChild(btn);
+  });
+}
+
+function selectPreset(i) {
+  const p = PRESETS[i];
+  activePresetIdx = i;
+
+  // update buttons
+  document.querySelectorAll('.preset-btn').forEach((b, j) => b.classList.toggle('active', j === i));
+
+  // set regex input
+  document.getElementById('regexInput').value = p.regex;
+
+  // show hint
+  const box = document.getElementById('presetDescBox');
+  box.textContent = '💡 ' + p.hint;
+  box.classList.add('visible');
+
+  // set test placeholder
+  document.getElementById('testInput').placeholder = 'ex: ' + p.example;
+
+  interpret();
+}
+
+function onRegexInput() {
+  // deselect preset when user types manually
+  activePresetIdx = -1;
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('presetDescBox').classList.remove('visible');
+}
+
+/* ───── PALETTES ────────────────────────────────────── */
+const PALETTES = [
+  { light: { bg: '#ddeeff', text: '#0a3e70' }, dark: { bg: '#0a3e70', text: '#a8d0f6' } },
+  { light: { bg: '#d6f5e8', text: '#095b38' }, dark: { bg: '#095b38', text: '#8fe0be' } },
+  { light: { bg: '#fde8c8', text: '#6b3500' }, dark: { bg: '#6b3500', text: '#f5c07a' } },
+  { light: { bg: '#fce0ea', text: '#731c3e' }, dark: { bg: '#731c3e', text: '#f4b2c8' } },
+  { light: { bg: '#ece8fe', text: '#3c2f8c' }, dark: { bg: '#3c2f8c', text: '#c4bcf8' } },
+  { light: { bg: '#fde8e0', text: '#6e2510' }, dark: { bg: '#6e2510', text: '#f4b8a0' } },
+  { light: { bg: '#e0f5d0', text: '#274a0a' }, dark: { bg: '#274a0a', text: '#b4df88' } },
+  { light: { bg: '#fde0e0', text: '#7a1c1c' }, dark: { bg: '#7a1c1c', text: '#f4b0b0' } },
+];
+
+const TYPE_COLOR_IDX = {
+  anchor: 0, charclass: 1, ncgroup: 2, group: 2,
+  escape: 3, quantifier: 4, alt: 5, dot: 6, lookahead: 7, literal: -1,
+};
+
+function isDark() {
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
+function getPalette(i) {
+  const p = PALETTES[i % PALETTES.length];
+  return isDark() ? p.dark : p.light;
+}
+
+/* ───── TOKENIZER ───────────────────────────────────── */
+function tokenize(regex) {
+  const tokens = [], r = regex;
+  let i = 0;
+  while (i < r.length) {
+    // Anchors
+    if ((r[i] === '^' && i === 0) || (r[i] === '$' && i === r.length - 1)) {
+      const isStart = r[i] === '^';
+      tokens.push({
+        raw: r[i], type: 'anchor',
+        title: isStart ? 'Início do texto' : 'Fim do texto',
+        desc: isStart
+          ? 'O acento (^) garante que o padrão começa desde o início. Sem ele, a regex poderia encontrar o padrão no meio de um texto.'
+          : 'O cifrão ($) garante que o padrão vai até o final. Sem ele, a regex poderia ignorar o que vem depois.'
+      });
+      i++; continue;
+    }
+    // Lookahead (?= or (?!
+    if (r[i] === '(' && (r.slice(i, i+3) === '(?=' || r.slice(i, i+3) === '(?!')) {
+      const neg = r[i+2] === '!';
+      let depth = 1, j = i + 3;
+      while (j < r.length && depth > 0) {
+        if (r[j] === '(' && r[j-1] !== '\\') depth++;
+        else if (r[j] === ')' && r[j-1] !== '\\') depth--;
+        j++;
+      }
+      const raw = r.slice(i, j);
+      const inner = raw.slice(3, -1);
+      tokens.push({
+        raw, type: 'lookahead',
+        title: neg ? 'Lookahead negativo' : 'Lookahead positivo',
+        desc: neg
+          ? `Verifica que "${inner}" NÃO existe à frente, sem avançar na leitura. É como olhar para frente antes de aceitar o que veio antes.`
+          : `Exige que "${inner}" exista à frente, sem avançar na leitura. Garante que uma condição é atendida sem fazer parte do resultado.`
+      });
+      i = j; continue;
+    }
+    // Char class
+    if (r[i] === '[') {
+      let j = i + 1;
+      if (j < r.length && r[j] === '^') j++;
+      while (j < r.length && r[j] !== ']') { if (r[j] === '\\') j++; j++; }
+      j++;
+      const raw = r.slice(i, j);
+      const negated = raw[1] === '^';
+      tokens.push({
+        raw, type: 'charclass',
+        title: negated ? 'Lista de exceções' : 'Lista de opções',
+        desc: describeCharClass(raw)
+      });
+      i = j; continue;
+    }
+    // Non-capturing group
+    if (r[i] === '(' && r.slice(i, i+3) === '(?:') {
+      let depth = 1, j = i + 3;
+      while (j < r.length && depth > 0) {
+        if (r[j] === '(' && r[j-1] !== '\\') depth++;
+        else if (r[j] === ')' && r[j-1] !== '\\') depth--;
+        j++;
+      }
+      const raw = r.slice(i, j);
+      tokens.push({
+        raw, type: 'ncgroup',
+        title: 'Grupo de organização',
+        desc: `O (?:…) agrupa partes da regex para que quantificadores (como ?, +, *) se apliquem ao grupo todo — sem guardar o resultado. Diferente do grupo comum, ele não "captura" o trecho encontrado.`
+      });
+      i = j; continue;
+    }
+    // Capturing group
+    if (r[i] === '(') {
+      let depth = 1, j = i + 1;
+      while (j < r.length && depth > 0) {
+        if (r[j] === '(' && r[j-1] !== '\\') depth++;
+        else if (r[j] === ')' && r[j-1] !== '\\') depth--;
+        j++;
+      }
+      const raw = r.slice(i, j);
+      const inner = raw.slice(1, -1);
+      tokens.push({
+        raw, type: 'group',
+        title: 'Grupo capturante',
+        desc: `Os parênteses agrupam a parte "${inner}" e guardam (capturam) o que for encontrado. Você pode usar esse trecho depois, por exemplo, em buscas e substituições.`
+      });
+      i = j; continue;
+    }
+    // Escape
+    if (r[i] === '\\' && i + 1 < r.length) {
+      const raw = r.slice(i, i + 2);
+      tokens.push({ raw, type: 'escape', title: 'Caractere especial', desc: describeEscape(raw) });
+      i += 2; continue;
+    }
+    // Quantifier
+    if ('*+?'.includes(r[i]) || r[i] === '{') {
+      let raw = r[i];
+      if (r[i] === '{') { let j = i + 1; while (j < r.length && r[j] !== '}') j++; raw = r.slice(i, j + 1); }
+      tokens.push({ raw, type: 'quantifier', title: 'Quantidade', desc: describeQuantifier(raw) });
+      i += raw.length; continue;
+    }
+    // Alternation
+    if (r[i] === '|') {
+      tokens.push({
+        raw: '|', type: 'alt',
+        title: 'Alternativa (OU)',
+        desc: 'A barra vertical ( | ) funciona como um "ou": o texto pode casar com o padrão à esquerda OU com o padrão à direita.'
+      });
+      i++; continue;
+    }
+    // Dot
+    if (r[i] === '.') {
+      tokens.push({
+        raw: '.', type: 'dot',
+        title: 'Qualquer caractere',
+        desc: 'O ponto ( . ) aceita qualquer caractere — letra, número ou símbolo — exceto quebra de linha. Para aceitar um ponto literal, use \\.'
+      });
+      i++; continue;
+    }
+    // Literal
+    tokens.push({
+      raw: r[i], type: 'literal',
+      title: 'Texto literal',
+      desc: `Casa exatamente com o caractere "${r[i]}" — sem mistério, apenas o próprio caractere.`
+    });
+    i++;
+  }
+  return tokens;
+}
+
+function describeCharClass(raw) {
+  const negated = raw[1] === '^';
+  const inner = negated ? raw.slice(2, -1) : raw.slice(1, -1);
+  const parts = [];
+  let i = 0;
+  while (i < inner.length) {
+    if (inner[i] === '\\' && i + 1 < inner.length) {
+      parts.push(describeEscape(inner.slice(i, i + 2)));
+      i += 2;
+    } else if (i + 2 < inner.length && inner[i + 1] === '-') {
+      parts.push(`qualquer caractere de "${inner[i]}" até "${inner[i + 2]}"`);
+      i += 3;
+    } else {
+      parts.push(`o caractere "${inner[i]}"`);
+      i++;
+    }
+  }
+  if (negated) {
+    return `Aceita qualquer caractere, EXCETO: ${parts.join(', ')}.`;
+  }
+  return `Aceita um dos seguintes: ${parts.join(', ')}.`;
+}
+
+function describeEscape(raw) {
+  const map = {
+    '\\d': 'Qualquer dígito de 0 a 9. Equivale a [0-9].',
+    '\\D': 'Qualquer coisa que NÃO seja um dígito.',
+    '\\w': 'Letra, dígito ou underline (_). Equivale a [a-zA-Z0-9_].',
+    '\\W': 'Qualquer caractere que NÃO seja letra, dígito ou underline.',
+    '\\s': 'Espaço em branco: espaço, tab ou quebra de linha.',
+    '\\S': 'Qualquer caractere que NÃO seja espaço em branco.',
+    '\\b': 'Limite de palavra — a fronteira entre uma letra/número e um espaço ou símbolo.',
+    '\\n': 'Quebra de linha (Enter).',
+    '\\t': 'Tabulação (tecla Tab).',
+    '\\.': 'Ponto literal ( . ) — o \\ impede que ele signifique "qualquer caractere".',
+    '\\-': 'Hífen literal ( - ).',
+    '\\+': 'Sinal de + literal.',
+    '\\*': 'Asterisco literal ( * ).',
+    '\\?': 'Interrogação literal ( ? ).',
+    '\\(': 'Parêntese de abertura ( ( ) literal.',
+    '\\)': 'Parêntese de fechamento ( ) ) literal.',
+    '\\[': 'Colchete de abertura ( [ ) literal.',
+    '\\{': 'Chave de abertura ( { ) literal.',
+    '\\^': 'Acento circunflexo ( ^ ) literal.',
+    '\\$': 'Cifrão ( $ ) literal.',
+    '\\\\': 'Barra invertida ( \\ ) literal.',
+    '\\|': 'Pipe ( | ) literal.',
+    '\\@': 'Arroba ( @ ) literal.',
+    '\\_': 'Underline ( _ ) literal.',
+    '\\/': 'Barra ( / ) literal.',
+  };
+  return map[raw] || `Caractere especial escapado: "${raw[1]}". O \\ retira o significado especial do próximo caractere.`;
+}
+
+function describeQuantifier(raw) {
+  const map = {
+    '*': 'Zero ou mais repetições do elemento anterior. Aceita mesmo que não apareça nenhuma vez.',
+    '+': 'Uma ou mais repetições do elemento anterior. Exige que apareça pelo menos uma vez.',
+    '?': 'Zero ou uma ocorrência — torna o elemento anterior opcional.',
+  };
+  if (map[raw]) return map[raw];
+  if (raw.startsWith('{')) {
+    const inner = raw.slice(1, -1);
+    if (inner.includes(',')) {
+      const [min, max] = inner.split(',');
+      if (max === '') return `Pelo menos ${min} repetições do elemento anterior (sem limite máximo).`;
+      return `De ${min} a ${max} repetições do elemento anterior.`;
+    }
+    return `Exatamente ${inner} repetição${inner === '1' ? '' : 'ões'} do elemento anterior.`;
+  }
+  return 'Controla quantas vezes o elemento anterior pode aparecer.';
+}
+
+/* ───── ACTIVE STATE ────────────────────────────────── */
+let activeIdx = -1;
+
+function setActive(idx) {
+  activeIdx = idx;
+  document.querySelectorAll('.token').forEach((el, i) => el.classList.toggle('active', i === idx));
+  document.querySelectorAll('.exp-item').forEach((el, i) => el.classList.toggle('active', i === idx));
+  if (idx >= 0) {
+    const el = document.querySelectorAll('.exp-item')[idx];
+    if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+
+/* ───── INTERPRET ───────────────────────────────────── */
+function interpret() {
+  const raw = document.getElementById('regexInput').value.trim();
+  const disp = document.getElementById('regexDisplay');
+  const expl = document.getElementById('explanations');
+  disp.innerHTML = '';
+  expl.innerHTML = '';
+  activeIdx = -1;
+
+  if (!raw) {
+    disp.innerHTML = '<span class="empty-state">Escolha um padrão ou insira uma regex acima.</span>';
+    expl.innerHTML = '<span class="empty-state">Insira uma regex para ver as explicações.</span>';
+    return;
+  }
+
+  const tokens = tokenize(raw);
+
+  tokens.forEach((tok, i) => {
+    const isLiteral = tok.type === 'literal';
+    const cIdx = isLiteral ? -1 : (TYPE_COLOR_IDX[tok.type] !== undefined ? TYPE_COLOR_IDX[tok.type] : i % PALETTES.length);
+
+    // Token span
+    const span = document.createElement('span');
+    span.className = 'token' + (isLiteral ? ' token-plain' : '');
+    span.textContent = tok.raw;
+    if (!isLiteral && cIdx >= 0) {
+      const p = getPalette(cIdx);
+      span.style.background = p.bg;
+      span.style.color = p.text;
+    }
+    span.title = tok.title;
+    span.addEventListener('click', () => setActive(i));
+    disp.appendChild(span);
+
+    // Explanation item
+    const item = document.createElement('div');
+    item.className = 'exp-item';
+    item.addEventListener('click', () => setActive(i));
+
+    const badge = document.createElement('span');
+    badge.className = 'exp-badge';
+    badge.textContent = tok.raw;
+    if (!isLiteral && cIdx >= 0) {
+      const p = getPalette(cIdx);
+      badge.style.background = p.bg;
+      badge.style.color = p.text;
+    } else {
+      badge.style.background = 'var(--surface)';
+      badge.style.color = 'var(--text-muted)';
+      badge.style.border = '0.5px solid var(--border)';
+    }
+
+    const textDiv = document.createElement('div');
+    const title = document.createElement('div');
+    title.className = 'exp-title';
+    title.textContent = tok.title;
+    const desc = document.createElement('div');
+    desc.className = 'exp-desc';
+    desc.textContent = tok.desc;
+
+    textDiv.appendChild(title);
+    textDiv.appendChild(desc);
+    item.appendChild(badge);
+    item.appendChild(textDiv);
+    expl.appendChild(item);
+  });
+
+  testRegex();
+}
+
+/* ───── TEST ────────────────────────────────────────── */
+function testRegex() {
+  const raw = document.getElementById('regexInput').value.trim();
+  const test = document.getElementById('testInput').value;
+  const resDiv = document.getElementById('testResult');
+  if (!raw || !test) { resDiv.innerHTML = ''; return; }
+  try {
+    const matches = new RegExp(raw).test(test);
+    resDiv.innerHTML = matches
+      ? '<div class="test-result match-yes">✓ Correspondeu! O texto está no formato esperado.</div>'
+      : '<div class="test-result match-no">✗ Não correspondeu. O texto não está no formato esperado.</div>';
+  } catch (e) {
+    resDiv.innerHTML = `<div class="test-result match-no">⚠ Regex inválida: ${e.message}</div>`;
+  }
+}
+
+/* ───── INIT ────────────────────────────────────────── */
+document.getElementById('regexInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') interpret();
+});
+
+renderPresets();
+</script>
+</body>
+</html>
+
